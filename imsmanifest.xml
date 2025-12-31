@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<manifest identifier="ims_hello" version="1.0" 
+	xmlns="http://www.imsproject.org/xsd/imscp_rootv1p1p2" 
+	xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_rootv1p2" 
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <metadata>
+        <schema>ADL SCORM</schema>
+        <schemaversion>CAM 1.3</schemaversion>
+    </metadata>
+    <organizations default="web_security_course">
+        <organization identifier="web_security_course">
+           <title>Безопасность веб-приложений</title>
+              <item identifier="web_security_sco"
+			      identifierref="web_security_ref">
+              <title>Курс по безопасности веб-приложений</title>
+           </item>
+        </organization>
+    </organizations>
+    <resources>
+        <resource identifier="web_security_ref"
+            type="webcontent"
+            href="index.html"
+            adlcp:scormtype="sco">
+            <file href="apiwrapper.js"/>
+        </resource>
+    </resources>
+</manifest>

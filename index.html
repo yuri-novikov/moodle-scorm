@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Безопасность веб-приложений - SCORM курс</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script type="text/javascript" src="apiwrapper.js"></script>
+
+    <!-- React через CDN -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+
+
+
+    <!-- Tailwind CSS через CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Babel для JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'sans': ['Segoe UI', 'Tahoma', 'Geneva', 'Verdana', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Асинхронное ожидание SCORM API
+        const waitForAPI = (apiRef, setIsApiReady) => {
+            return new Promise((resolve, reject) => {
+                let attempts = 0;
+                const maxAttempts = 50;
+
+                const checkAPI = setInterval(() => {
+                    attempts++;
+                    const api = window.myAPI;
+
+                    if (api && typeof api.Initialize === 'function') {
+                        clearInterval(checkAPI);
+                        apiRef.current = api;
+                        setIsApiReady(true);
+                        console.log('SCORM API ready and stored in ref');
+                        resolve(api);
+                    } else if (attempts >= maxAttempts) {
+                        clearInterval(checkAPI);
+                        console.error('SCORM API timeout - not available');
+                        reject(new Error('SCORM API timeout'));
+                    }
+                }, 100);
+            });
+        };
+
+        // Данные слайдов
+        const slidesData = [
+            {
+                id: 1,
+                title: "Автор курса",
+                points: 1,
+                content: `
+                    <div class="bg-gradient-to-br from-purple-400 via-blue-500 to-purple-600 text-white p-10 rounded-lg">
+                        <h1 class="text-white text-4xl mb-5">Юрий Новиков</h1>
+                        <p class="text-white text-lg mb-3">Студент группы P4210</p>
+                    </div>
+                `
+            },
+            {
+                id: 2,
+                title: "Основные угрозы веб-приложениям",
+                points: 2,
+                content: `
+                    <h2>Основные виды угроз</h2>
+                    <ul style="text-align: left; max-width: 500px; margin: 0 auto;">
+                        <li><strong>SQL-инъекции</strong> - атаки на базу данных через формы</li>
+                        <li><strong>XSS-атаки</strong> - внедрение вредоносного кода в страницы</li>
+                        <li><strong>CSRF-атаки</strong> - выполнение действий от имени пользователя</li>
+                        <li><strong>Небезопасная аутентификация</strong> - слабые пароли, сессии</li>
+                        <li><strong>Небезопасная конфигурация</strong> - открытые порты, дефолтные настройки</li>
+                    </ul>
+                `
+            },
+            {
+                id: 3,
+                title: "SQL-инъекции",
+                points: 4,
+                content: `
+                    <h2>Что такое SQL-инъекция?</h2>
+                    <p>SQL-инъекция - это атака, при которой злоумышленник может выполнить произвольные SQL-запросы через уязвимые поля ввода.</p>
+
+                    <h3>Пример уязвимого кода:</h3>
+                    <pre style="background: #f8f9fa; padding: 15px; border-radius: 5px; text-align: left; max-width: 500px; margin: 20px auto; font-size: 14px; text-wrap: auto;">
+$query = "SELECT * FROM users WHERE username = '" . $_POST['username'] . "' AND password = '" . $_POST['password'] . "'";
+                    </pre>
+
+                    <h3>Как предотвратить:</h3>
+                    <ul style="text-align: left; max-width: 500px; margin: 20px auto;">
+                        <li>Использовать подготовленные запросы (prepared statements)</li>
+                        <li>Валидировать и экранировать входные данные</li>
+                        <li>Использовать ORM фреймворки</li>
+                    </ul>
+                `
+            },
+            {
+                id: 4,
+                title: "XSS-атаки",
+                points: 8,
+                content: `
+                    <h2>Cross-Site Scripting (XSS)</h2>
+                    <p>XSS - это тип атаки, при котором злоумышленник внедряет вредоносный скрипт в веб-страницу, просматриваемую другими пользователями.</p>
+
+                    <h3>Типы XSS:</h3>
+                    <ul style="text-align: left; max-width: 500px; margin: 20px auto;">
+                        <li><strong>Reflected XSS</strong> - скрипт отражается в ответе сервера</li>
+                        <li><strong>Stored XSS</strong> - скрипт сохраняется на сервере</li>
+                        <li><strong>DOM-based XSS</strong> - скрипт выполняется в DOM</li>
+                    </ul>
+
+                    <h3>Защита от XSS:</h3>
+                    <ul style="text-align: left; max-width: 500px; margin: 20px auto;">
+                        <li>Экранирование выходных данных</li>
+                        <li>Использование CSP (Content Security Policy)</li>
+                        <li>Валидация входных данных</li>
+                        <li>Использование фреймворков с встроенной защитой</li>
+                    </ul>
+                `
+            },
+            {
+                id: 5,
+                title: "CSRF-атаки",
+                points: 16,
+                content: `
+                    <h2>Cross-Site Request Forgery (CSRF)</h2>
+                    <p>CSRF - это атака, при которой злоумышленник заставляет пользователя выполнить нежелательные действия в веб-приложении, в котором он аутентифицирован.</p>
+
+                    <h3>Как работает CSRF:</h3>
+                    <ol style="text-align: left; max-width: 500px; margin: 20px auto;">
+                        <li>Пользователь авторизован в уязвимом приложении</li>
+                        <li>Злоумышленник создает вредоносную страницу</li>
+                        <li>Пользователь посещает эту страницу</li>
+                        <li>Страница отправляет запрос к уязвимому приложению</li>
+                    </ol>
+
+                    <h3>Защита от CSRF:</h3>
+                    <ul style="text-align: left; max-width: 500px; margin: 20px auto;">
+                        <li>CSRF-токены</li>
+                        <li>Проверка Referer заголовка</li>
+                        <li>SameSite cookies</li>
+                        <li>Двойная отправка cookie</li>
+                    </ul>
+                `
+            },
+            {
+                id: 6,
+                title: "Безопасность аутентификации",
+                points: 32,
+                content: `
+                    <h2>Безопасная аутентификация</h2>
+                    <p>Аутентификация - это процесс проверки подлинности пользователя. Слабая аутентификация является одной из наиболее распространенных уязвимостей.</p>
+
+                    <h3>Рекомендации по безопасности:</h3>
+                    <ul style="text-align: left; max-width: 500px; margin: 20px auto;">
+                        <li>Использовать сильные пароли (минимум 12 символов)</li>
+                        <li>Реализовать многофакторную аутентификацию (2FA)</li>
+                        <li>Ограничение количества попыток входа</li>
+                        <li>Безопасное хранение паролей (bcrypt, scrypt)</li>
+                        <li>Защищенные сессии (HTTPS, secure cookies)</li>
+                        <li>Регулярная смена паролей</li>
+                    </ul>
+
+                    <h3>Управление сессиями:</h3>
+                    <ul style="text-align: left; max-width: 500px; margin: 20px auto;">
+                        <li>Устанавливать разумное время жизни сессии</li>
+                        <li>Регенерировать ID сессии после входа</li>
+                        <li>Использовать HttpOnly и Secure флаги для cookies</li>
+                    </ul>
+                `
+            }
+        ];
+
+        // Компонент слайда
+        function Slide({ slide, onComplete, isCompleted }) {
+            return (
+                <div className="bg-white rounded-lg shadow-lg p-10 w-full min-h-[400px] flex flex-col justify-center text-center">
+                    <div dangerouslySetInnerHTML={{ __html: slide.content }} />
+                    {!isCompleted && (
+                        <button
+                            className="bg-blue-500 hover:bg-blue-600 text-white border-none py-3 px-6 rounded-md cursor-pointer text-base transition-colors duration-300 mt-8"
+                            onClick={onComplete}
+                        >
+                            Отметить как пройденный ({slide.points} балл{slide.points > 1 ? 'а' : ''})
+                        </button>
+                    )}
+                    {isCompleted && (
+                        <div className="mt-8 text-green-600 font-bold">
+                            ✓ Слайд пройден (+{slide.points} балл{slide.points > 1 ? 'ов' : ''})
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // Компонент теста
+        function Test({ totalScore, onTestComplete }) {
+            const [answers, setAnswers] = useState({});
+            const [submitted, setSubmitted] = useState(false);
+            const [testScore, setTestScore] = useState(0);
+
+            const questions = [
+                {
+                    id: 1,
+                    question: "Что такое SQL-инъекция?",
+                    options: [
+                        "Атака на базу данных через формы ввода",
+                        "Внедрение вредоносного кода в HTML страницы",
+                        "Подделка запросов от имени пользователя",
+                        "Слабые пароли пользователей"
+                    ],
+                    correct: 0
+                },
+                {
+                    id: 2,
+                    question: "Какой метод лучше всего защищает от SQL-инъекций?",
+                    options: [
+                        "Экранирование кавычек",
+                        "Использование prepared statements",
+                        "Валидация на клиенте",
+                        "Ограничение длины ввода"
+                    ],
+                    correct: 1
+                },
+                {
+                    id: 3,
+                    question: "Что означает XSS?",
+                    options: [
+                        "Cross-Site Scripting",
+                        "XML Secure Shell",
+                        "Extra Secure System",
+                        "Cross-Site Security"
+                    ],
+                    correct: 0
+                },
+                {
+                    id: 4,
+                    question: "Какая мера лучше всего защищает от CSRF?",
+                    options: [
+                        "Использование HTTPS",
+                        "CSRF-токены",
+                        "Сложные пароли",
+                        "Валидация email"
+                    ],
+                    correct: 1
+                },
+                {
+                    id: 5,
+                    question: "Что такое многофакторная аутентификация?",
+                    options: [
+                        "Использование нескольких паролей",
+                        "Проверка по email и телефону",
+                        "Использование разных устройств",
+                        "Аутентификация с использованием нескольких факторов"
+                    ],
+                    correct: 3
+                }
+            ];
+
+            const handleAnswerSelect = (questionId, optionIndex) => {
+                if (!submitted) {
+                    setAnswers({
+                        ...answers,
+                        [questionId]: optionIndex
+                    });
+                }
+            };
+
+            const handleSubmit = () => {
+                let score = 0;
+                questions.forEach(question => {
+                    if (answers[question.id] === question.correct) {
+                        score += 1;
+                    }
+                });
+
+                const maxTestScore = 37; // 100 - 63 = 37
+                const actualTestScore = Math.round((score / questions.length) * maxTestScore);
+
+                setTestScore(actualTestScore);
+                setSubmitted(true);
+
+                const finalScore = totalScore + actualTestScore;
+                onTestComplete(finalScore, finalScore >= 85);
+            };
+
+            if (submitted) {
+                const passed = totalScore + testScore >= 85;
+                return (
+                    <div className="bg-white rounded-lg shadow-lg p-10 w-full min-h-[400px] flex flex-col justify-center text-center">
+                        <h1 className="text-slate-800 mb-5 text-5xl">Результаты теста</h1>
+                        <div className={`mt-8 p-5 rounded-lg text-center ${passed ? 'bg-green-100 border border-green-300 text-green-800' : 'bg-red-100 border border-red-300 text-red-800'}`}>
+                            <h2 className="text-3xl mb-4">{passed ? 'Поздравляем!' : 'Тест не пройден'}</h2>
+                            <p className="text-gray-700 mb-2">Ваши баллы за тест: {testScore}/37</p>
+                            <p className="text-gray-700 mb-2">Общий результат: {totalScore + testScore}/100</p>
+                            <p className="text-gray-700 mb-4">Проходной балл: 85</p>
+                            {passed ? (
+                                <p className="text-green-700">Вы успешно прошли курс по безопасности веб-приложений!</p>
+                            ) : (
+                                <p className="text-red-700">Рекомендуется повторить материал и пройти тест еще раз.</p>
+                            )}
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="bg-white rounded-lg shadow-lg p-10 w-full min-h-[400px] flex flex-col justify-center text-center">
+                    <h1 className="text-slate-800 mb-5 text-5xl">Итоговый тест</h1>
+                    <p className="text-gray-700 text-xl mb-5 leading-relaxed">Ответьте на вопросы, чтобы завершить курс. Максимум: 37 баллов</p>
+
+                    <form className="text-left max-w-[600px] mx-auto">
+                        {questions.map(question => (
+                            <div key={question.id} className="mb-8 p-5 bg-gray-50 rounded-lg">
+                                <h3 className="text-slate-800 mb-4">{question.question}</h3>
+                                {question.options.map((option, index) => (
+                                    <label
+                                        key={index}
+                                        className={`block mb-2 p-2 border-2 border-gray-300 rounded cursor-pointer transition-all hover:border-blue-400 hover:bg-gray-100 ${answers[question.id] === index ? 'border-blue-500 bg-blue-50' : ''}`}
+                                        onClick={() => handleAnswerSelect(question.id, index)}
+                                    >
+                                        <input
+                                            type="radio"
+                                            name={`question-${question.id}`}
+                                            value={index}
+                                            checked={answers[question.id] === index}
+                                            onChange={() => handleAnswerSelect(question.id, index)}
+                                            className="mr-3"
+                                        />
+                                        {option}
+                                    </label>
+                                ))}
+                            </div>
+                        ))}
+                    </form>
+
+                    <button
+                        className="bg-blue-500 hover:bg-blue-600 disabled:bg-gray-400 text-white border-none py-3 px-6 rounded-md cursor-pointer text-base transition-colors duration-300 mt-8 disabled:cursor-not-allowed"
+                        onClick={handleSubmit}
+                        disabled={Object.keys(answers).length < questions.length}
+                    >
+                        Завершить тест
+                    </button>
+                </div>
+            );
+        }
+
+        // Главный компонент приложения
+        function App() {
+            // SCORM интеграция
+            const apiRef = React.useRef(null);
+            const [isApiReady, setIsApiReady] = React.useState(false);
+
+            const [currentSlide, setCurrentSlide] = useState(1);
+            const [completedSlides, setCompletedSlides] = useState(new Set());
+            const [currentScore, setCurrentScore] = useState(0);
+            const [testCompleted, setTestCompleted] = useState(false);
+            const [finalScore, setFinalScore] = useState(0);
+            const [passed, setPassed] = useState(false);
+
+            // Инициализация SCORM
+            useEffect(() => {
+                const initSCORM = async () => {
+                    try {
+                        await waitForAPI(apiRef, setIsApiReady);
+                        // Initialize только после того, как API готов
+                        if (apiRef.current) {
+                            const result = apiRef.current.Initialize('');
+                            console.log('SCORM API initialized successfully:', result);
+                        }
+                    } catch (error) {
+                        console.error('Failed to initialize SCORM:', error);
+                    }
+                };
+
+                initSCORM();
+            }, []);
+
+            // Сохраняем прогресс в SCORM
+            const updateScormLocation = () => {
+                if (isApiReady && apiRef.current) {
+                    apiRef.current.SetValue('cmi.location', String(currentSlide));
+                } else {
+                    console.warn('SCORM API not available - cannot save lesson location');
+                }
+            };
+
+            useEffect(() => {
+                updateScormLocation();
+            }, [currentSlide]);
+
+            const handleSlideComplete = (slideId, points) => {
+                const newCompleted = new Set(completedSlides);
+                newCompleted.add(slideId);
+                setCompletedSlides(newCompleted);
+                const newScore = currentScore + points;
+                setCurrentScore(newScore);
+
+                // Сохраняем баллы
+                if (isApiReady && apiRef.current) {
+                    apiRef.current.SetValue('cmi.score.raw', newScore.toString());
+                    if (typeof apiRef.current.Commit === 'function') {
+                        apiRef.current.Commit('');
+                    }
+                } else {
+                    console.warn('SCORM API not available - cannot save slide score');
+                }
+                console.log(`Slide ${slideId} completed with ${points} points. Total score: ${newScore}`);
+            };
+
+            const handleTestComplete = (score, testPassed) => {
+                setFinalScore(score);
+                setPassed(testPassed);
+                setTestCompleted(true);
+
+                // Сохраняем финальные результаты
+                if (isApiReady && apiRef.current) {
+                    const allInfoDone = slidesData.every(slide => completedSlides.has(slide.id));
+                    const completed = allInfoDone && true; // testCompleted уже true
+                    const success = completed ? (score >= 85 ? 'passed' : 'failed') : 'unknown';
+
+                    apiRef.current.SetValue('cmi.score.raw', String(score));
+                    apiRef.current.SetValue('cmi.score.min', '0');
+                    apiRef.current.SetValue('cmi.score.max', '100');
+                    apiRef.current.SetValue('cmi.score.scaled', (score / 100).toFixed(2));
+                    apiRef.current.SetValue('cmi.completion_status', completed ? 'completed' : 'incomplete');
+                    apiRef.current.SetValue('cmi.success_status', success);
+
+                    if (typeof apiRef.current.Commit === 'function') {
+                        apiRef.current.Commit('');
+                    }
+                } else {
+                    console.warn('SCORM API not available - cannot save final test results');
+                }
+
+                console.log(`Test completed with final score: ${score}, passed: ${testPassed}`);
+            };
+
+            const getProgress = () => {
+                if (testCompleted) return 100;
+                return (completedSlides.size / slidesData.length) * 100;
+            };
+
+            const canNavigateToSlide = (slideId) => {
+                return slideId === 1 || completedSlides.has(slideId - 1);
+            };
+
+            const goToNext = () => {
+                if (currentSlide === 'test') return;
+
+                if (currentSlide < slidesData.length) {
+                    setCurrentSlide(currentSlide + 1);
+                } else if (completedSlides.size === slidesData.length) {
+                    setCurrentSlide('test');
+                }
+            };
+
+            const goToPrev = () => {
+                if (currentSlide === 'test') {
+                    setCurrentSlide(slidesData.length);
+                } else if (currentSlide > 1) {
+                    setCurrentSlide(currentSlide - 1);
+                }
+            };
+
+            const renderCurrentSlide = () => {
+                if (currentSlide === 'test') {
+                    return (
+                        <Test
+                            totalScore={currentScore}
+                            onTestComplete={handleTestComplete}
+                        />
+                    );
+                }
+
+                const slide = slidesData.find(s => s.id === currentSlide);
+                if (!slide) return null;
+
+                return (
+                    <Slide
+                        slide={slide}
+                        onComplete={() => handleSlideComplete(slide.id, slide.points)}
+                        isCompleted={completedSlides.has(slide.id)}
+                    />
+                );
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col font-sans bg-gray-100">
+                    <div className="fixed top-0 left-0 w-full h-1 bg-gray-200 z-50">
+                        <div
+                            className="h-full bg-gradient-to-r from-blue-500 to-green-500 transition-all duration-300"
+                            style={{ width: `${getProgress()}%` }}
+                        />
+                    </div>
+
+                    <div className="fixed top-2.5 right-5 bg-white/90 px-4 py-2 rounded-full font-bold text-slate-800 shadow-lg border border-gray-200">
+                        Баллы: {testCompleted ? finalScore : currentScore}/100
+                    </div>
+
+                    <div className="flex-1 flex flex-col items-center justify-center p-5 max-w-4xl mx-auto w-full">
+                        {renderCurrentSlide()}
+
+                        <div className="flex justify-between mt-8 w-full">
+                            <button
+                                className="bg-blue-500 hover:bg-blue-600 disabled:bg-gray-400 text-white border-none py-3 px-6 rounded-md cursor-pointer text-base transition-colors duration-300 disabled:cursor-not-allowed"
+                                onClick={goToPrev}
+                                disabled={currentSlide === 1}
+                            >
+                                ← Назад
+                            </button>
+
+                            <div className="flex gap-2.5">
+                                {slidesData.map(slide => (
+                                    <button
+                                        key={slide.id}
+                                        className={`py-3 px-4 rounded-md cursor-pointer text-base transition-all duration-300 border-none ${completedSlides.has(slide.id)
+                                            ? 'bg-green-500 hover:bg-green-600 text-white'
+                                            : 'bg-blue-500 hover:bg-blue-600 text-white'
+                                            } ${canNavigateToSlide(slide.id)
+                                                ? 'opacity-100'
+                                                : 'opacity-50 cursor-not-allowed'
+                                            }`}
+                                        onClick={() => setCurrentSlide(slide.id)}
+                                        disabled={!canNavigateToSlide(slide.id)}
+                                    >
+                                        {slide.id}
+                                    </button>
+                                ))}
+                                <button
+                                    className={`py-3 px-4 rounded-md cursor-pointer text-base transition-all duration-300 border-none ${completedSlides.size >= slidesData.length
+                                        ? (testCompleted
+                                            ? (passed
+                                                ? 'bg-green-500 hover:bg-green-600 text-white'
+                                                : 'bg-red-500 hover:bg-red-600 text-white')
+                                            : 'bg-blue-500 hover:bg-blue-600 text-white')
+                                        : 'bg-blue-500 hover:bg-gray-600 text-white'
+                                        } ${completedSlides.size >= slidesData.length
+                                            ? 'opacity-100'
+                                            : 'opacity-50 cursor-not-allowed'
+                                        }`}
+                                    onClick={() => setCurrentSlide('test')}
+                                    disabled={completedSlides.size < slidesData.length}
+                                >
+                                    Тест
+                                </button>
+                            </div>
+
+                            {currentSlide !== 'test' && (
+                                <button
+                                    className="bg-blue-500 hover:bg-blue-600 disabled:bg-gray-400 text-white border-none py-3 px-6 rounded-md cursor-pointer text-base transition-colors duration-300 disabled:cursor-not-allowed"
+                                    onClick={goToNext}
+                                    disabled={
+                                        (currentSlide !== 'test' && !completedSlides.has(currentSlide)) ||
+                                        (currentSlide === slidesData.length && completedSlides.size !== slidesData.length)
+                                    }
+                                >
+                                    {currentSlide === slidesData.length && completedSlides.size === slidesData.length ? 'К тесту' : 'Далее'} →
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // Рендеринг приложения
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+
+</html>
